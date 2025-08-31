@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Optional: Your custom global styles */
+body {
+  @apply bg-white text-gray-900;
+}
