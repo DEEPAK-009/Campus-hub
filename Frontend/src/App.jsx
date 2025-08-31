@@ -198,6 +198,7 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ProtectedRoute from './components/ProtectedRoute';
+import DashboardPage from './pages/DashboardPage';
 
 // This will be the placeholder for your main Hub UI
 const HubPlaceholder = () => (
@@ -221,8 +222,7 @@ function App() {
         path="/hub"
         element={
           <ProtectedRoute>
-            {/* We'll replace this placeholder with your full Hub UI next */}
-            <HubPlaceholder />
+            <DashboardPage /> 
           </ProtectedRoute>
         }
       />
