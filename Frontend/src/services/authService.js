@@ -1,21 +1,71 @@
-import { auth } from "../firebase"; // ✅ now it will work
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut
-} from "firebase/auth";
+// import { auth } from "../firebase"; // ✅ now it will work
+// import {
+//   createUserWithEmailAndPassword,
+//   signInWithEmailAndPassword,
+//   signOut
+// } from "firebase/auth";
 
-// Example signup function
-export const signUp = (email, password) => {
-  return createUserWithEmailAndPassword(auth, email, password);
-};
+// // Example signup function
+// export const signUp = (email, password) => {
+//   return createUserWithEmailAndPassword(auth, email, password);
+// };
 
-// Example login function
-export const login = (email, password) => {
-  return signInWithEmailAndPassword(auth, email, password);
-};
+// // Example login function
+// export const login = (email, password) => {
+//   return signInWithEmailAndPassword(auth, email, password);
+// };
 
-// Example logout function
-export const logout = () => {
-  return signOut(auth);
-};
+// // Example logout function
+// export const logout = () => {
+//   return signOut(auth);
+// };
+
+
+
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { auth } from '../firebase';
+
+const AuthContext = createContext();
+
+export function useAuth() {
+  return useContext(AuthContext);
+}
+
+export function AuthProvider({ children }) {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  function signup(email, password) {
+    return createUserWithEmailAndPassword(auth, email, password);
+  }
+
+  function login(email, password) {
+    return signInWithEmailAndPassword(auth, email, password);
+  }
+
+  function logout() {
+    return signOut(auth);
+  }
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      setCurrentUser(user);
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  const value = {
+    currentUser,
+    signup,
+    login,
+    logout
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {!loading && children}
+    </AuthContext.Provider>
+  );
+}
