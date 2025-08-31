@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+// We no longer need useNavigate here
 import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 
@@ -20,6 +21,7 @@ export function AuthProvider({ children }) {
     return signInWithEmailAndPassword(auth, email, password);
   }
 
+  // The logout function is now simple again
   function logout() {
     return signOut(auth);
   }
@@ -45,3 +47,4 @@ export function AuthProvider({ children }) {
     </AuthContext.Provider>
   );
 }
+
