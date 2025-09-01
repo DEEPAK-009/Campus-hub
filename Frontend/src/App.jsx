@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import DashboardPage from './pages/DashboardPage';
+import InboxPage from './pages/InboxPage'; // <-- 1. IMPORT THIS
 
 // This will be the placeholder for your main Hub UI
 const HubPlaceholder = () => (
@@ -31,6 +32,10 @@ function App() {
             <DashboardPage /> 
           </ProtectedRoute>
         }
+      />
+      <Route
+        path="/inbox" // <-- 2. ADD THIS NEW ROUTE
+        element={ <ProtectedRoute> <InboxPage /> </ProtectedRoute> }
       />
     </Routes>
   );

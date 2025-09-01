@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 
 // --- Helper Components ---
 const SkillTag = ({ skill, color }) => (
@@ -26,37 +26,65 @@ export default function ExpandedPostModal({ post, onClose }) {
     const { currentUser } = useAuth();
     const [creatorProfile, setCreatorProfile] = useState(null);
     const [loadingCreator, setLoadingCreator] = useState(true);
+    const [isRequesting, setIsRequesting] = useState(false);
+    const [requestStatus, setRequestStatus] = useState(null); // null, 'sent'
 
-    // Fetch the profile of the user who created the post
     useEffect(() => {
         const fetchCreatorProfile = async () => {
             if (!post.creatorId) return;
             setLoadingCreator(true);
-            try {
-                const docRef = doc(db, "users", post.creatorId);
-                const docSnap = await getDoc(docRef);
-                if (docSnap.exists()) {
-                    setCreatorProfile(docSnap.data());
-                } else {
-                    console.log("No such creator profile!");
-                }
-            } catch (error) {
-                console.error("Error fetching creator profile:", error);
+            const docRef = doc(db, "users", post.creatorId);
+            const docSnap = await getDoc(docRef);
+            if (docSnap.exists()) {
+                setCreatorProfile(docSnap.data());
             }
             setLoadingCreator(false);
         };
 
+        const checkRequestStatus = async () => {
+            if (!currentUser || !post.id) return;
+            const requestsRef = collection(db, "requests");
+            const q = query(requestsRef, where("postId", "==", post.id), where("senderId", "==", currentUser.uid));
+            const querySnapshot = await getDocs(q);
+            if (!querySnapshot.empty) {
+                setRequestStatus('sent');
+            }
+        };
+
         fetchCreatorProfile();
-    }, [post.creatorId]);
-    
-    // Check if the current user is the one who created the post
+        checkRequestStatus();
+    }, [post.creatorId, post.id, currentUser]);
+
+    // --- THIS IS THE CRITICAL FUNCTION TO SEND THE REQUEST ---
+    const handleRequestToJoin = async () => {
+        if (!currentUser) return alert("You must be logged in to send a request.");
+        
+        setIsRequesting(true);
+        try {
+            // Add a new document to the 'requests' collection
+            await addDoc(collection(db, "requests"), {
+                postId: post.id,
+                postTitle: post.title,
+                senderId: currentUser.uid,
+                recipientId: post.creatorId,
+                status: "pending",
+                createdAt: serverTimestamp(),
+            });
+            setRequestStatus('sent'); // Update the button to show "Request Sent"
+        } catch (error) {
+            console.error("Error sending request:", error);
+            alert("Failed to send request. Please try again.");
+        }
+        setIsRequesting(false);
+    };
+
     const isOwner = currentUser && currentUser.uid === post.creatorId;
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl transform transition-all max-h-[90vh] overflow-y-auto">
                 <div className="p-8">
-                    {/* --- Header --- */}
+                    {/* Header, Creator Info, and Main Content are unchanged */}
                     <div className="flex justify-between items-start mb-6">
                         <div>
                             <span className={`text-xs font-bold px-2 py-1 rounded-full mb-2 inline-block ${post.postType === 'Hackathon' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
@@ -72,12 +100,10 @@ export default function ExpandedPostModal({ post, onClose }) {
                         <button onClick={onClose} className="text-gray-400 hover:text-gray-800 text-2xl">&times;</button>
                     </div>
 
-                    {/* --- Creator Info --- */}
                     <div className="mb-6">
                         {loadingCreator ? <p>Loading creator...</p> : creatorProfile && <UserProfilePill user={creatorProfile} />}
                     </div>
 
-                    {/* --- Main Content --- */}
                     <div className="space-y-6">
                         <div>
                             <h4 className="font-bold text-gray-800 mb-2">Description</h4>
@@ -99,16 +125,17 @@ export default function ExpandedPostModal({ post, onClose }) {
                         )}
                     </div>
                     
-                    {/* --- Footer and Action Button --- */}
+                    {/* --- UPDATED Footer and Action Button --- */}
                     <div className="mt-8 pt-6 border-t border-gray-200 flex justify-end">
                         <button 
-                            disabled={isOwner}
+                            onClick={handleRequestToJoin}
+                            disabled={isOwner || isRequesting || requestStatus === 'sent'}
                             className="bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg transition-colors 
                                        hover:bg-indigo-700 
                                        disabled:bg-gray-400 disabled:cursor-not-allowed"
-                            title={isOwner ? "You cannot request to join your own post" : ""}
+                            title={isOwner ? "You cannot request to join your own post" : (requestStatus === 'sent' ? "You have already sent a request" : "")}
                         >
-                            Request to Join
+                            {requestStatus === 'sent' ? 'Request Sent' : (isRequesting ? 'Sending...' : 'Request to Join')}
                         </button>
                     </div>
                 </div>
@@ -116,3 +143,4 @@ export default function ExpandedPostModal({ post, onClose }) {
         </div>
     );
 }
+

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
@@ -7,17 +8,16 @@ import { collection, getDocs, query, orderBy, where } from 'firebase/firestore';
 import ProfileModal from '../components/ProfileModal';
 import PostModal from '../components/PostModal';
 import SortFilter from '../components/SortFilter';
-import Inbox from '../components/Inbox';
+// The old Inbox modal component is no longer needed here
 import ProjectCard from '../components/ProjectCard';
 import ExpandedPostModal from '../components/ExpandedPostModal';
 
 export default function DashboardPage() {
-  // State for modals
+  // State for modals (showInbox state is now removed)
   const [showProfile, setShowProfile] = useState(false);
   const [showPostModal, setShowPostModal] = useState(false);
   const [showSort, setShowSort] = useState(false);
-  const [showInbox, setShowInbox] = useState(false);
-  
+
   // State for posts, searching, and filtering
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const [filters, setFilters] = useState({ category: null, year: null });
 
   const { logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchPosts = async () => {
@@ -42,12 +43,8 @@ export default function DashboardPage() {
         setPosts(postList);
       } catch (error) {
         console.error("Error fetching posts:", error);
-        // THIS IS THE KEY: The error message in your browser console will contain a link
-        // to create the required Firestore index.
         alert("Failed to load posts. You might be missing a database index. Check the console for a link to create it.");
       } finally {
-        // This 'finally' block ensures that loading is always set to false,
-        // even if the query fails. This prevents the UI from getting stuck.
         setLoadingPosts(false);
       }
     };
@@ -65,7 +62,10 @@ export default function DashboardPage() {
   }, [posts, searchTerm]);
 
   const handleLogout = () => {
-    logout().catch(error => console.error("Logout failed:", error));
+    navigate('/');
+    logout().catch(error => {
+        console.error("Logout failed:", error);
+    });
   };
 
   const handleApplyFilters = (newFilters) => {
@@ -82,7 +82,9 @@ export default function DashboardPage() {
           </svg>
         </button>
         <div className="flex items-center gap-4">
-          <button onClick={() => setShowInbox(true)} className="mr-5 font-medium text-gray-600 hover:text-pink-600">Inbox</button>
+          <Link to="/inbox" className="mr-5 font-medium text-gray-600 hover:text-pink-600">
+            Inbox
+          </Link>
           <button onClick={() => setShowPostModal(true)} className="mr-5 font-medium text-gray-600 hover:text-pink-600">Post</button>
           <button onClick={() => setShowSort(true)} className="mr-5 font-medium text-gray-600 hover:text-pink-600">Sort</button>
           <button onClick={handleLogout}>
@@ -135,7 +137,6 @@ export default function DashboardPage() {
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
       {showPostModal && <PostModal onClose={() => setShowPostModal(false)} />}
       {showSort && <SortFilter onClose={() => setShowSort(false)} onApplyFilters={handleApplyFilters} />}
-      {showInbox && <Inbox onClose={() => setShowInbox(false)} />}
       {selectedPost && <ExpandedPostModal post={selectedPost} onClose={() => setSelectedPost(null)} />}
     </div>
   );
