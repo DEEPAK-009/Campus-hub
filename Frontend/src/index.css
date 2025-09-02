@@ -1,6 +1,7 @@
 @import "tailwindcss";
-
-/* Optional: Your custom global styles */
-body {
-  @apply bg-white text-gray-900;
+::placeholder {
+  color: #d1d5db; /* A visible light gray (Tailwind's gray-300) */
+  opacity: 3; /* Make sure it's not transparent */
 }
+
+
