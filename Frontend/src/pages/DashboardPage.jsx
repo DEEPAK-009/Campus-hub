@@ -150,15 +150,18 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 
+
 // Import all the modals and components
 import ProfileModal from '../components/ProfileModal';
 import PostModal from '../components/PostModal';
 import ProjectCard from '../components/ProjectCard';
 import ExpandedPostModal from '../components/ExpandedPostModal';
+import ConfirmationModal from '../components/ConfirmationModal';
 
 export default function DashboardPage() {
   const [showProfile, setShowProfile] = useState(false);
   const [showPostModal, setShowPostModal] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
@@ -209,10 +212,10 @@ export default function DashboardPage() {
           </svg>
         </button>
         <div className="flex items-center gap-6">
-          <Link to="/inbox" className="font-semibold text-slate-300 hover:text-indigo-400 transition-colors">Inbox</Link>
-          <button onClick={() => setShowPostModal(true)} className="font-semibold text-slate-300 hover:text-indigo-400 transition-colors">Post</button>
-          <button onClick={handleLogout} className="group">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="mr-10 size-8 text-slate-400 group-hover:text-red-400 transition-colors">
+          <Link to="/inbox" className="font-semibold text-2xl text-slate-300 hover:text-indigo-400 transition-colors mr-10">Inbox</Link>
+          <button onClick={() => setShowPostModal(true)} className="font-semibold text-slate-300 hover:text-indigo-400 transition-colors text-2xl mr-10">Post</button>
+          <button onClick={() => setShowLogoutConfirm(true)}  className="group">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="mr-10 size-8 text-slate-400 group-hover:text-red-400 transition-colors">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
             </svg>
           </button>
@@ -265,6 +268,15 @@ export default function DashboardPage() {
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
       {showPostModal && <PostModal onClose={() => setShowPostModal(false)} />}
       {selectedPost && <ExpandedPostModal post={selectedPost} onClose={() => setSelectedPost(null)} />}
+
+      <ConfirmationModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={handleLogout}
+        title="Confirm Logout"
+        message="Are you sure you want to log out of your account?"
+        confirmText="Logout"
+      />
     </div>
   );
 }

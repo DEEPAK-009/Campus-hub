@@ -3,22 +3,29 @@ import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase';
 import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from 'firebase/firestore';
 
-// --- Helper Components ---
-const SkillTag = ({ skill, color }) => (
-    <div className={`text-sm font-semibold px-3 py-1 rounded-full ${color}`}>
+// --- Helper Components (Redesigned for the new Dark UI) ---
+const SkillTag = ({ skill, borderColor }) => (
+    <div className={`text-sm font-semibold px-3 py-1 rounded-full border ${borderColor} bg-slate-800/50`}>
         {skill}
     </div>
 );
 
 const UserProfilePill = ({ user }) => (
-    <div className="flex items-center space-x-3 bg-gray-100 p-2 rounded-lg">
-        <div className="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">
+    <div className="flex items-center space-x-4">
+        <div className="w-12 h-12 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-xl">
             {user.fullName ? user.fullName.charAt(0) : '?'}
         </div>
         <div>
-            <p className="font-bold text-gray-900">{user.fullName || 'Loading...'}</p>
-            <p className="text-sm text-gray-500">{user.year || '...'}</p>
+            <p className="font-bold text-slate-100">{user.fullName || 'Loading...'}</p>
+            <p className="text-sm text-slate-400">{user.year || '...'}</p>
         </div>
+    </div>
+);
+
+const InfoSection = ({ title, children }) => (
+    <div className="py-6">
+        <h4 className="font-bold text-slate-100 mb-3 text-lg">{title}</h4>
+        {children}
     </div>
 );
 
@@ -27,16 +34,21 @@ export default function ExpandedPostModal({ post, onClose }) {
     const [creatorProfile, setCreatorProfile] = useState(null);
     const [loadingCreator, setLoadingCreator] = useState(true);
     const [isRequesting, setIsRequesting] = useState(false);
-    const [requestStatus, setRequestStatus] = useState(null); // null, 'sent'
+    const [requestStatus, setRequestStatus] = useState(null);
 
+    // All the logic for fetching data and handling requests remains the same.
     useEffect(() => {
         const fetchCreatorProfile = async () => {
             if (!post.creatorId) return;
             setLoadingCreator(true);
-            const docRef = doc(db, "users", post.creatorId);
-            const docSnap = await getDoc(docRef);
-            if (docSnap.exists()) {
-                setCreatorProfile(docSnap.data());
+            try {
+                const docRef = doc(db, "users", post.creatorId);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    setCreatorProfile(docSnap.data());
+                }
+            } catch (error) {
+                console.error("Error fetching creator profile:", error);
             }
             setLoadingCreator(false);
         };
@@ -55,22 +67,15 @@ export default function ExpandedPostModal({ post, onClose }) {
         checkRequestStatus();
     }, [post.creatorId, post.id, currentUser]);
 
-    // --- THIS IS THE CRITICAL FUNCTION TO SEND THE REQUEST ---
     const handleRequestToJoin = async () => {
         if (!currentUser) return alert("You must be logged in to send a request.");
-        
         setIsRequesting(true);
         try {
-            // Add a new document to the 'requests' collection
             await addDoc(collection(db, "requests"), {
-                postId: post.id,
-                postTitle: post.title,
-                senderId: currentUser.uid,
-                recipientId: post.creatorId,
-                status: "pending",
-                createdAt: serverTimestamp(),
+                postId: post.id, postTitle: post.title, senderId: currentUser.uid, recipientId: post.creatorId,
+                status: "pending", createdAt: serverTimestamp(),
             });
-            setRequestStatus('sent'); // Update the button to show "Request Sent"
+            setRequestStatus('sent');
         } catch (error) {
             console.error("Error sending request:", error);
             alert("Failed to send request. Please try again.");
@@ -79,60 +84,75 @@ export default function ExpandedPostModal({ post, onClose }) {
     };
 
     const isOwner = currentUser && currentUser.uid === post.creatorId;
+    const isHackathon = post.postType === 'Hackathon';
+    
+    // Dynamic theme colors
+    const themeColor = isHackathon ? 'purple' : 'blue';
+    const accentText = isHackathon ? 'text-purple-400' : 'text-blue-400';
+    const skillBorder = isHackathon ? 'border-purple-500/30' : 'border-green-500/30';
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl transform transition-all max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+            <div className={`bg-slate-900/70 border border-slate-700 rounded-2xl shadow-2xl shadow-${themeColor}-500/10 w-full max-w-3xl transform transition-all max-h-[90vh] overflow-y-auto`}>
                 <div className="p-8">
-                    {/* Header, Creator Info, and Main Content are unchanged */}
-                    <div className="flex justify-between items-start mb-6">
+                    {/* --- Header --- */}
+                    <div className="flex justify-between items-start pb-6 border-b border-slate-700">
                         <div>
-                            <span className={`text-xs font-bold px-2 py-1 rounded-full mb-2 inline-block ${post.postType === 'Hackathon' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full mb-3 inline-block ${isHackathon ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>
                                 {post.postType}
                             </span>
-                            <h2 className="text-3xl font-bold text-gray-900">{post.title}</h2>
-                            {post.postType === 'Hackathon' && post.hackathonLink && (
-                                <a href={post.hackathonLink} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline mt-1">
+                            <h2 className="text-4xl font-extrabold text-white">{post.title}</h2>
+                            {isHackathon && post.hackathonLink && (
+                                <a href={post.hackathonLink} target="_blank" rel="noopener noreferrer" className={`font-semibold ${accentText} hover:underline mt-2 inline-block`}>
                                     Visit Hackathon Page
                                 </a>
                             )}
                         </div>
-                        <button onClick={onClose} className="text-gray-400 hover:text-gray-800 text-2xl">&times;</button>
+                        <button onClick={onClose} className="text-slate-400 hover:text-white text-3xl transition-colors">&times;</button>
                     </div>
 
-                    <div className="mb-6">
-                        {loadingCreator ? <p>Loading creator...</p> : creatorProfile && <UserProfilePill user={creatorProfile} />}
-                    </div>
-
-                    <div className="space-y-6">
-                        <div>
-                            <h4 className="font-bold text-gray-800 mb-2">Description</h4>
-                            <p className="text-gray-600 whitespace-pre-wrap">{post.description}</p>
-                        </div>
-                        <div>
-                            <h4 className="font-bold text-gray-800 mb-2">Skills Required</h4>
-                            <div className="flex flex-wrap gap-2">
-                                {post.skills.map(skill => <SkillTag key={skill} skill={skill} color="bg-green-100 text-green-800" />)}
-                            </div>
-                        </div>
-                         {post.goodToHave && (
-                            <div>
-                                <h4 className="font-bold text-gray-800 mb-2">Good to Have</h4>
-                                <div className="flex flex-wrap gap-2">
-                                    <SkillTag skill={post.goodToHave} color="bg-gray-200 text-gray-800" />
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-6">
+                        {/* --- Left Column (Details) --- */}
+                        <div className="md:col-span-2 space-y-4 text-slate-300">
+                            <InfoSection title="Description">
+                                <p className="text-slate-400 whitespace-pre-wrap leading-relaxed">{post.description}</p>
+                            </InfoSection>
+                            
+                            <InfoSection title="Skills Required">
+                                <div className="flex flex-wrap gap-3">
+                                    {post.skills.map(skill => <SkillTag key={skill} skill={skill} borderColor={skillBorder} />)}
                                 </div>
-                            </div>
-                        )}
+                            </InfoSection>
+                            
+                             {post.goodToHave && (
+                                <InfoSection title="Good to Have">
+                                    <div className="flex flex-wrap gap-3">
+                                        <SkillTag skill={post.goodToHave} borderColor="border-slate-500/50" />
+                                    </div>
+                                </InfoSection>
+                            )}
+                        </div>
+
+                        {/* --- Right Column (Creator) --- */}
+                        <div className="space-y-6">
+                            <InfoSection title="Posted by">
+                                {loadingCreator ? <div className="h-16 bg-slate-800/50 rounded-lg animate-pulse"></div> : creatorProfile && <UserProfilePill user={creatorProfile} />}
+                            </InfoSection>
+
+                             <InfoSection title="Team">
+                                <p className="text-2xl font-bold text-white">{post.teamNeeded} member{post.teamNeeded > 1 ? 's' : ''} needed</p>
+                             </InfoSection>
+                        </div>
                     </div>
                     
-                    {/* --- UPDATED Footer and Action Button --- */}
-                    <div className="mt-8 pt-6 border-t border-gray-200 flex justify-end">
+                    {/* --- Footer and Action Button --- */}
+                    <div className="mt-8 pt-6 border-t border-slate-700 flex justify-end">
                         <button 
                             onClick={handleRequestToJoin}
                             disabled={isOwner || isRequesting || requestStatus === 'sent'}
-                            className="bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg transition-colors 
-                                       hover:bg-indigo-700 
-                                       disabled:bg-gray-400 disabled:cursor-not-allowed"
+                            className={`bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 
+                                       hover:bg-indigo-500 hover:scale-105
+                                       disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed disabled:hover:scale-100`}
                             title={isOwner ? "You cannot request to join your own post" : (requestStatus === 'sent' ? "You have already sent a request" : "")}
                         >
                             {requestStatus === 'sent' ? 'Request Sent' : (isRequesting ? 'Sending...' : 'Request to Join')}
